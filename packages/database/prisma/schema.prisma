@@ -13,28 +13,59 @@ enum MerchantStatus {
   SUSPENDED
 }
 
-model Merchant {
-  id        String         @id @default(cuid())
-  name      String
-  slug      String         @unique
-  status    MerchantStatus @default(PENDING)
-  createdAt DateTime       @default(now())
-  updatedAt DateTime       @updatedAt
+enum UserRole {
+  SUPER_ADMIN
+  MERCHANT
+}
 
-  apiKeys   ApiKey[]
+enum ApiKeyEnvironment {
+  TEST
+  LIVE
+}
+
+model Merchant {
+  id           String         @id @default(cuid())
+  name         String
+  slug         String         @unique
+  legalName    String?
+  contactEmail String?
+  phone        String?
+  website      String?
+  status       MerchantStatus @default(PENDING)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  users   User[]
+  apiKeys ApiKey[]
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  role         UserRole @default(MERCHANT)
+  merchantId   String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  merchant Merchant? @relation(fields: [merchantId], references: [id], onDelete: Restrict)
+
+  @@index([merchantId])
+  @@index([role])
 }
 
 model ApiKey {
-  id           String   @id @default(cuid())
-  merchantId   String
-  name         String
-  keyHash      String   @unique
-  environment  String
-  lastUsedAt   DateTime?
-  revokedAt    DateTime?
-  createdAt    DateTime @default(now())
+  id          String            @id @default(cuid())
+  merchantId  String
+  name        String
+  keyHash     String            @unique
+  environment ApiKeyEnvironment
+  lastUsedAt  DateTime?
+  revokedAt   DateTime?
+  createdAt   DateTime          @default(now())
 
   merchant Merchant @relation(fields: [merchantId], references: [id], onDelete: Restrict)
 
   @@index([merchantId])
+  @@index([merchantId, environment, revokedAt])
 }
