@@ -1,1 +1,7 @@
-export { Prisma, PrismaClient } from '@prisma/client';
+export {
+  ApiKeyEnvironment,
+  MerchantStatus,
+  Prisma,
+  PrismaClient,
+  UserRole,
+} from '@prisma/client';
