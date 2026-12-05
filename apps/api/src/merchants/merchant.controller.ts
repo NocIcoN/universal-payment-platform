@@ -1,4 +1,3 @@
-
 import {
   Body,
   Controller,
@@ -9,7 +8,6 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
-import type { MerchantStatus } from '@upp/database';
 import type { MerchantListResult } from './merchant.service';
 import { CreateMerchantDto } from './dto/create-merchant.dto';
 import { ListMerchantsQueryDto } from './dto/list-merchants-query.dto';
