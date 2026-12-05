@@ -1,3 +1,4 @@
+
 import {
   ConflictException,
   Injectable,
@@ -9,11 +10,23 @@ import { CreateMerchantDto } from './dto/create-merchant.dto';
 import { ListMerchantsQueryDto } from './dto/list-merchants-query.dto';
 import { UpdateMerchantDto } from './dto/update-merchant.dto';
 
+type MerchantRecord = Prisma.MerchantGetPayload<{}>;
+
+export type MerchantListResult = {
+  data: MerchantRecord[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+};
+
 @Injectable()
 export class MerchantService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async create(dto: CreateMerchantDto) {
+  async create(dto: CreateMerchantDto): Promise<MerchantRecord> {
     try {
       return await this.prisma.merchant.create({
         data: {
@@ -31,15 +44,21 @@ export class MerchantService {
         error instanceof Prisma.PrismaClientKnownRequestError &&
         error.code === 'P2002'
       ) {
-        throw new ConflictException('A merchant with this slug already exists');
+        throw new ConflictException(
+          'A merchant with this slug already exists',
+        );
       }
+
       throw error;
     }
   }
 
-  async findAll(query: ListMerchantsQueryDto) {
+  async findAll(
+    query: ListMerchantsQueryDto,
+  ): Promise<MerchantListResult> {
     const page = query.page ?? 1;
     const limit = query.limit ?? 20;
+
     const where: Prisma.MerchantWhereInput = {
       ...(query.status ? { status: query.status } : {}),
       ...(query.search
@@ -48,7 +67,12 @@ export class MerchantService {
               { name: { contains: query.search, mode: 'insensitive' } },
               { slug: { contains: query.search, mode: 'insensitive' } },
               { legalName: { contains: query.search, mode: 'insensitive' } },
-              { contactEmail: { contains: query.search, mode: 'insensitive' } },
+              {
+                contactEmail: {
+                  contains: query.search,
+                  mode: 'insensitive',
+                },
+              },
             ],
           }
         : {}),
@@ -75,19 +99,36 @@ export class MerchantService {
     };
   }
 
-  async findOne(id: string) {
-    const merchant = await this.prisma.merchant.findUnique({ where: { id } });
-    if (!merchant) throw new NotFoundException('Merchant not found');
+  async findOne(id: string): Promise<MerchantRecord> {
+    const merchant = await this.prisma.merchant.findUnique({
+      where: { id },
+    });
+
+    if (!merchant) {
+      throw new NotFoundException('Merchant not found');
+    }
+
     return merchant;
   }
 
-  async update(id: string, dto: UpdateMerchantDto) {
+  async update(
+    id: string,
+    dto: UpdateMerchantDto,
+  ): Promise<MerchantRecord> {
     await this.findOne(id);
-    return this.prisma.merchant.update({ where: { id }, data: dto });
+
+    return this.prisma.merchant.update({
+      where: { id },
+      data: dto,
+    });
   }
 
-  async updateStatus(id: string, status: MerchantStatus) {
+  async updateStatus(
+    id: string,
+    status: MerchantStatus,
+  ): Promise<MerchantRecord> {
     await this.findOne(id);
+
     return this.prisma.merchant.update({
       where: { id },
       data: { status },
