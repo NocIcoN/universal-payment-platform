@@ -1,10 +1,11 @@
-import { Module } from '@nestjs/common';
-import { MerchantController } from './merchant.controller';
-import { MerchantService } from './merchant.service';
-import { SuperAdminBootstrapGuard } from './super-admin-bootstrap.guard';
+import { Module } from "@nestjs/common";
+import { AuthModule } from "../auth/auth.module";
+import { MerchantController } from "./merchant.controller";
+import { MerchantService } from "./merchant.service";
 
 @Module({
+  imports: [AuthModule],
   controllers: [MerchantController],
-  providers: [MerchantService, SuperAdminBootstrapGuard],
+  providers: [MerchantService],
 })
 export class MerchantModule {}
