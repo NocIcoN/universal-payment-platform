@@ -412,3 +412,82 @@ Do not imitate a specific third-party dashboard pixel-for-pixel. Use a coherent 
 - Do not store tokens/secrets in browser storage or commit any environment file.
 - Do not implement payment business logic in the browser.
 - Before finishing, report changed files, implemented screens, API dependencies/blockers, tests run with exact outcomes, and any security assumptions requiring backend confirmation.
+
+
+---
+
+## 15. Pilot scope amendment — authoritative release decision (2026-12-18)
+
+This section is an explicit scope decision and **overrides broader or optional requirements elsewhere in this draft** where they conflict.
+
+### 15.1 Release target
+
+The first release is a limited production-intent pilot for **Melval Labskin**. UPP remains multi-tenant in architecture and authorization, but only the pilot merchant and designated Super Admin users are in the initial rollout. Do not build a public multi-merchant onboarding product for this release.
+
+### 15.2 Provider scope
+
+- Implement **Midtrans only** for the pilot.
+- Start with Midtrans Sandbox and verify the exact Midtrans product/API mode enabled for the pilot account. Do not assume SNAP or any other product is enabled.
+- Xendit is deferred to a later phase. Do not add Xendit navigation, forms, adapter assumptions, provider selector options, mock configuration, or acceptance criteria to the pilot frontend.
+- Provider abstractions should not leak Midtrans-specific details into generic payment UI, but do not over-engineer a second provider before the first one is proven.
+
+### 15.3 Pilot frontend screens — required
+
+1. **Login and session:** email/password, session bootstrap, logout, expiry handling, 429/503 feedback.
+2. **Super Admin — merchant management:** list/search, create or inspect the Melval Labskin merchant, edit permitted profile fields, activate/suspend with confirmation. No public registration.
+3. **Merchant — overview:** real API-backed payment counts/volume and recent activity only where backend metrics exist. If unavailable, show a clear unavailable/empty state, never invented numbers.
+4. **Merchant — transactions:** paginated list, status/date/reference filters supported by API, detail view with internal payment status and Midtrans attempt/reference information.
+5. **Merchant — API keys:** include only if backend API-key lifecycle is implemented in the pilot. Reveal a newly created secret once; never persist it in browser storage.
+6. **Provider status/configuration:** for the pilot, show Midtrans connection/environment metadata only if backend exposes it. Do not expose a generic provider management UI. Credential entry can remain a controlled backend/admin operation; the browser must never read stored secrets back.
+
+### 15.4 Explicitly deferred from pilot
+
+- Xendit integration and UI.
+- Public merchant signup, invitation portal, and self-service onboarding.
+- Generic multi-provider configuration screens.
+- Advanced analytics, custom reports, forecasting, and exports unless operationally essential.
+- Refunds, partial refunds, void/cancel, manual payment status override, and manual settlement.
+- Automatic failover, automatic retries of ambiguous payment attempts, and provider routing rules.
+- Wix/WooCommerce plugins and broad merchant SDK distribution.
+- Customer checkout/hosted payment page design as a separate frontend surface, unless the agreed pilot integration specifically requires a UPP-hosted page. For the initial integration, use the verified Midtrans flow returned by backend.
+- Additional roles and approval workflows.
+
+### 15.5 Frontend/backend boundary for the pilot
+
+- Frontend does not call Midtrans directly. It calls UPP API only.
+- Frontend never decides whether a payment is successful; it renders the server-authoritative status.
+- Payment creation must use the backend's idempotency contract. The frontend must reuse the same idempotency key for safe replay of the same user intent and must not silently create a second payment after an ambiguous timeout.
+- Do not add a manual “mark as paid” control.
+- Merchant scope is derived by backend from the authenticated principal. The frontend must not submit a merchant ID to select another tenant.
+- Midtrans credentials and webhook secrets are never returned to the browser.
+- A successful browser redirect is not proof of payment; display pending/processing until backend confirms the authoritative outcome.
+
+### 15.6 Pilot acceptance criteria
+
+The pilot frontend is ready for backend integration when:
+- [ ] Login/session and role-aware access work against the agreed API contract.
+- [ ] Super Admin can manage the pilot merchant through the API.
+- [ ] Merchant user can only access Melval Labskin's own dashboard and transactions.
+- [ ] Transaction list/detail accurately renders API status, amount, currency, timestamps, and Midtrans references.
+- [ ] Pending/unknown states are visibly distinct from success and failure.
+- [ ] No fake payment metrics, fake transaction rows, or fake provider success states are shipped.
+- [ ] No Xendit UI or unsupported payment operation is presented as available.
+- [ ] Sensitive tokens and provider credentials are not stored in browser persistence or logs.
+- [ ] Loading, empty, validation, unauthorized, forbidden, rate-limit, network, and server-error states are handled.
+- [ ] Typecheck, production build, and relevant frontend tests pass.
+
+### 15.7 Implementation priority for Claude
+
+Implement in this order:
+1. Inspect existing dashboard and preserve repository conventions.
+2. Shared layout/design primitives and responsive navigation.
+3. Typed API client and auth/session handling.
+4. Login and role-aware route protection.
+5. Super Admin merchant management.
+6. Merchant overview.
+7. Merchant transaction list and detail.
+8. API key UI only after the actual backend API contract is confirmed.
+9. Midtrans metadata/status view only if the API provides it.
+10. Tests, accessibility, responsive review, and implementation handoff.
+
+Do not implement deferred features to make the dashboard look more complete. Report every screen that is blocked by a missing backend endpoint rather than replacing it with permanent mock data.
