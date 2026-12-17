@@ -109,3 +109,17 @@ In Codespaces, use the forwarded application URLs from the Ports panel. Do not p
 The README is an orientation document, not a release certification. Check the active branch, working tree, migration status, and actual test output before assuming a feature is complete. Record tests as **passed**, **failed**, or **not run**; never infer runtime correctness from a successful build alone.
 
 No live payment credentials or production data should be committed. Keep `.env` untracked, use secret management for shared environments, and rotate any credential that has been exposed.
+
+
+## Initial release target: Melval Labskin pilot
+
+The first release is a **limited pilot for Melval Labskin**, not a general multi-merchant public launch. The architecture remains multi-tenant, but initial operational scope, rollout, and acceptance testing are limited to the pilot merchant and authorized platform administrators.
+
+- **First provider:** Midtrans only, starting in Sandbox. Enable production only after provider account/product activation, credential handling, webhook verification, reconciliation, and operational readiness are confirmed.
+- **Later provider:** Xendit is explicitly deferred until after the pilot. Do not implement or expose Xendit configuration, UI, adapter, or acceptance criteria as a launch blocker.
+- **Frontend focus:** secure login, Super Admin merchant provisioning, the Melval Labskin merchant workspace, transaction list/detail, payment status visibility, and API key management only when its backend contract is ready.
+- **Provider credentials:** provision and manage through a controlled backend/admin workflow. Do not ask Claude to build a generic provider credential manager for the pilot unless explicitly approved.
+- **No public onboarding:** no self-registration or multi-merchant signup funnel.
+- **No feature expansion:** advanced analytics, report builder, refunds, manual status changes, automated failover, and Xendit are deferred unless a verified pilot requirement makes one essential.
+
+The MVP is accepted based on a working, auditable Midtrans payment lifecycle for the pilot—not on the number of dashboard screens or the presence of placeholder integrations.
