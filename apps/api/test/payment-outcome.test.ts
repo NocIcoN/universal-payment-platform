@@ -22,7 +22,7 @@ function setup(status: PaymentStatus | null, updateCount = 1) {
       },
     },
   };
-  const prisma = { async $transaction(fn: (tx: typeof tx) => Promise<unknown>) { return fn(tx); } };
+  const prisma = { async $transaction(fn: (transaction: typeof tx) => Promise<unknown>) { return fn(tx); } };
   return { service: new PaymentOutcomeService(prisma as unknown as PrismaService), calls };
 }
 
