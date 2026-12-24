@@ -65,4 +65,64 @@ export class PaymentAttemptService {
     }
     return attempt;
   }
+
+  async claimMidtransSandbox(
+    merchantId: string,
+    attemptId: string,
+  ): Promise<void> {
+    const result = await this.prisma.paymentAttempt.updateMany({
+      where: {
+        id: attemptId,
+        provider: PaymentProvider.MIDTRANS,
+        environment: ProviderEnvironment.SANDBOX,
+        status: PaymentAttemptStatus.CREATED,
+        payment: {
+          merchantId,
+          status: PaymentStatus.PENDING,
+          currency: "IDR",
+        },
+      },
+      data: {
+        status: PaymentAttemptStatus.REQUESTED,
+        requestedAt: new Date(),
+      },
+    });
+
+    if (result.count !== 1) {
+      throw new ConflictException("Payment attempt cannot be claimed");
+    }
+  }
+
+  async finishMidtransSandboxRequest(
+    merchantId: string,
+    attemptId: string,
+    outcome: "PENDING" | "UNKNOWN",
+    failureCode?: string,
+  ): Promise<void> {
+    const result = await this.prisma.paymentAttempt.updateMany({
+      where: {
+        id: attemptId,
+        provider: PaymentProvider.MIDTRANS,
+        environment: ProviderEnvironment.SANDBOX,
+        status: PaymentAttemptStatus.REQUESTED,
+        payment: {
+          merchantId,
+        },
+      },
+      data: {
+        status:
+          outcome === "PENDING"
+            ? PaymentAttemptStatus.PENDING
+            : PaymentAttemptStatus.UNKNOWN,
+        respondedAt: new Date(),
+        failureCode: failureCode ?? null,
+      },
+    });
+
+    if (result.count !== 1) {
+      throw new ConflictException(
+        "Payment attempt request cannot be completed",
+      );
+    }
+  }
 }
