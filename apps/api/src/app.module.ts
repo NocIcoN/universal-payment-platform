@@ -5,6 +5,7 @@ import { RedisModule } from "./redis/redis.module";
 import { HealthModule } from "./health/health.module";
 import { MerchantModule } from "./merchants/merchant.module";
 import { PrismaModule } from "./prisma/prisma.module";
+import { DashboardModule } from "./dashboard/dashboard.module";
 import { PaymentModule } from "./payments/payment.module";
 
 @Module({
@@ -13,6 +14,7 @@ import { PaymentModule } from "./payments/payment.module";
       isGlobal: true,
       envFilePath: "../../.env",
     }),
+    DashboardModule,
     PaymentModule,
     PrismaModule,
     RedisModule,
