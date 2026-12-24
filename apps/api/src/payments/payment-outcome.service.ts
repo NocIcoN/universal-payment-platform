@@ -33,6 +33,15 @@ export class PaymentOutcomeService {
       if (!attempt) throw new NotFoundException("Payment attempt not found");
 
       const current = attempt.payment.status;
+
+      if (current === next) {
+        return { applied: false, status: current };
+      }
+
+      if (!canTransitionPaymentStatus(current, next)) {
+        return { applied: false, status: current };
+      }
+
       if (!canTransitionPaymentStatus(current, next)) {
         return { applied: false, status: current };
       }
