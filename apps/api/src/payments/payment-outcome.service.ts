@@ -3,7 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
-import { PaymentStatus } from "@upp/database";
+import { PaymentAttemptStatus, PaymentStatus } from "@upp/database";
 import { PrismaService } from "../prisma/prisma.service";
 import { mapPaymentToAttemptStatus } from "./utils/payment-attempt-status.mapper";
 import { canTransitionPaymentStatus } from "./utils/payment-status-transition";
@@ -35,10 +35,25 @@ export class PaymentOutcomeService {
       const current = attempt.payment.status;
 
       if (current === next) {
-        return { applied: false, status: current };
-      }
+        if (
+          current === PaymentStatus.PENDING &&
+          attempt.status === PaymentAttemptStatus.UNKNOWN
+        ) {
+          const updated = await tx.paymentAttempt.updateMany({
+            where: {
+              id: attempt.id,
+              status: PaymentAttemptStatus.UNKNOWN,
+              payment: {
+                merchantId,
+                status: PaymentStatus.PENDING,
+              },
+            },
+            data: { status: PaymentAttemptStatus.PENDING },
+          });
 
-      if (!canTransitionPaymentStatus(current, next)) {
+          return { applied: updated.count === 1, status: current };
+        }
+
         return { applied: false, status: current };
       }
 

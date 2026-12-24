@@ -5,7 +5,11 @@ import { PaymentAttemptStatus, PaymentStatus } from "@upp/database";
 import { PaymentOutcomeService } from "../src/payments/payment-outcome.service";
 import type { PrismaService } from "../src/prisma/prisma.service";
 
-function setup(status: PaymentStatus | null, updateCount = 1) {
+function setup(
+  status: PaymentStatus | null,
+  updateCount = 1,
+  attemptStatus: PaymentAttemptStatus = PaymentAttemptStatus.UNKNOWN,
+) {
   const calls: { name: string; args: any }[] = [];
   const tx = {
     paymentAttempt: {
@@ -13,10 +17,19 @@ function setup(status: PaymentStatus | null, updateCount = 1) {
         calls.push({ name: "find", args });
         return status === null
           ? null
-          : { id: "a1", paymentId: "p1", payment: { status } };
+          : {
+              id: "a1",
+              paymentId: "p1",
+              status: attemptStatus,
+              payment: { status },
+            };
       },
       async update(args: unknown) {
         calls.push({ name: "attempt", args });
+      },
+      async updateMany(args: unknown) {
+        calls.push({ name: "attemptMany", args });
+        return { count: updateCount };
       },
     },
     payment: {
@@ -92,5 +105,73 @@ describe("payment outcome persistence", () => {
     assert.equal(calls[1].args.where.status, PaymentStatus.PENDING);
     assert.ok(calls[1].args.data.paidAt instanceof Date);
     assert.equal(calls[2].args.data.status, PaymentAttemptStatus.SUCCEEDED);
+  });
+});
+
+describe("payment attempt reconciliation", () => {
+  it("synchronizes an unknown attempt to pending without rewriting payment", async () => {
+    const { service, calls } = setup(
+      PaymentStatus.PENDING,
+      1,
+      PaymentAttemptStatus.UNKNOWN,
+    );
+
+    const result = await service.apply("m1", "a1", PaymentStatus.PENDING);
+
+    assert.deepEqual(result, {
+      applied: true,
+      status: PaymentStatus.PENDING,
+    });
+
+    assert.equal(calls.length, 2);
+    assert.equal(calls[1].name, "attemptMany");
+    assert.deepEqual(calls[1].args.where, {
+      id: "a1",
+      status: PaymentAttemptStatus.UNKNOWN,
+      payment: {
+        merchantId: "m1",
+        status: PaymentStatus.PENDING,
+      },
+    });
+    assert.deepEqual(calls[1].args.data, {
+      status: PaymentAttemptStatus.PENDING,
+    });
+  });
+
+  it("does not rewrite an already pending attempt", async () => {
+    const { service, calls } = setup(
+      PaymentStatus.PENDING,
+      1,
+      PaymentAttemptStatus.PENDING,
+    );
+
+    assert.deepEqual(await service.apply("m1", "a1", PaymentStatus.PENDING), {
+      applied: false,
+      status: PaymentStatus.PENDING,
+    });
+
+    assert.equal(calls.length, 1);
+  });
+
+  it("does not overwrite an attempt changed concurrently", async () => {
+    const { service, calls } = setup(PaymentStatus.PENDING, 0);
+
+    assert.deepEqual(await service.apply("m1", "a1", PaymentStatus.PENDING), {
+      applied: false,
+      status: PaymentStatus.PENDING,
+    });
+
+    assert.equal(calls[1].name, "attemptMany");
+  });
+
+  it("does not treat an unknown provider outcome as a failure", async () => {
+    const { service, calls } = setup(PaymentStatus.PENDING);
+
+    assert.deepEqual(await service.apply("m1", "a1", PaymentStatus.UNKNOWN), {
+      applied: false,
+      status: PaymentStatus.PENDING,
+    });
+
+    assert.equal(calls.length, 1);
   });
 });
