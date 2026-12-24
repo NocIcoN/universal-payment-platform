@@ -25,13 +25,13 @@ export class PaymentOutcomeService {
         return { applied: false, status: current };
       }
 
-      if (current !== next) {
-        // Compare-and-set prevents a concurrent outcome from being overwritten.
+      {
+        // Compare-and-set also locks the row for duplicate outcomes.
         const updated = await tx.payment.updateMany({
           where: { id: attempt.paymentId, merchantId, status: current },
           data: {
             status: next,
-            ...(next === PaymentStatus.SUCCEEDED ? { paidAt: new Date() } : {}),
+            ...(current !== next && next === PaymentStatus.SUCCEEDED ? { paidAt: new Date() } : {}),
           },
         });
         if (updated.count !== 1) {
