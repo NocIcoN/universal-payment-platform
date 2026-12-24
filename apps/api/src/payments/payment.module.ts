@@ -7,6 +7,7 @@ import { PaymentOutcomeService } from "./payment-outcome.service";
 import { PaymentAttemptService } from "./payment-attempt.service";
 import { PaymentService } from "./payment.service";
 import { MidtransSnapClient } from "./providers/midtrans/midtrans-snap.client";
+import { ProviderConfigService } from "./provider-config.service";
 
 @Module({
   imports: [AuthModule],
@@ -17,6 +18,7 @@ import { MidtransSnapClient } from "./providers/midtrans/midtrans-snap.client";
     PaymentOutcomeService,
     MidtransSnapPreparationService,
     MidtransSandboxService,
+    ProviderConfigService,
     {
       provide: MidtransSnapClient,
       useFactory: () => new MidtransSnapClient(),
