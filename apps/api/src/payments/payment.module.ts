@@ -2,6 +2,7 @@
 import { Module } from "@nestjs/common";
 import { AuthModule } from "../auth/auth.module";
 import { PaymentController } from "./payment.controller";
+import { MidtransSnapPreparationService } from "./midtrans-snap-preparation.service";
 import { PaymentOutcomeService } from "./payment-outcome.service";
 import { PaymentAttemptService } from "./payment-attempt.service";
 import { PaymentService } from "./payment.service";
@@ -9,6 +10,6 @@ import { PaymentService } from "./payment.service";
 @Module({
   imports: [AuthModule],
   controllers: [PaymentController],
-  providers: [PaymentService, PaymentAttemptService, PaymentOutcomeService],
+  providers: [PaymentService, PaymentAttemptService, PaymentOutcomeService, MidtransSnapPreparationService],
 })
 export class PaymentModule {}
