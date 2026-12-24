@@ -1,4 +1,8 @@
-import { ConflictException, Injectable, NotFoundException } from "@nestjs/common";
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from "@nestjs/common";
 import {
   PaymentAttemptStatus,
   PaymentProvider,
@@ -6,6 +10,9 @@ import {
   ProviderEnvironment,
 } from "@upp/database";
 import { PrismaService } from "../prisma/prisma.service";
+import type { Prisma } from "@upp/database";
+
+export type PreparedPaymentAttempt = Prisma.PaymentAttemptGetPayload<{}>;
 
 /**
  * Reserve one stable attempt for the initial Midtrans sandbox transaction.
@@ -15,7 +22,10 @@ import { PrismaService } from "../prisma/prisma.service";
 export class PaymentAttemptService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async prepareMidtransSandbox(merchantId: string, paymentId: string) {
+  async prepareMidtransSandbox(
+    merchantId: string,
+    paymentId: string,
+  ): Promise<PreparedPaymentAttempt> {
     const payment = await this.prisma.payment.findFirst({
       where: { id: paymentId, merchantId },
     });
@@ -49,7 +59,9 @@ export class PaymentAttemptService {
       attempt.environment !== ProviderEnvironment.SANDBOX ||
       attempt.providerOrderId !== providerOrderId
     ) {
-      throw new ConflictException("Existing attempt does not match pilot provider");
+      throw new ConflictException(
+        "Existing attempt does not match pilot provider",
+      );
     }
     return attempt;
   }

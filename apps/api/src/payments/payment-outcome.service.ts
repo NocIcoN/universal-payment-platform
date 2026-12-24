@@ -1,9 +1,17 @@
-import { ConflictException, Injectable, NotFoundException } from "@nestjs/common";
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from "@nestjs/common";
 import { PaymentStatus } from "@upp/database";
 import { PrismaService } from "../prisma/prisma.service";
 import { mapPaymentToAttemptStatus } from "./utils/payment-attempt-status.mapper";
 import { canTransitionPaymentStatus } from "./utils/payment-status-transition";
 
+export interface PaymentOutcomeResult {
+  applied: boolean;
+  status: PaymentStatus;
+}
 /**
  * Internal persistence only. The caller must supply an authoritative outcome;
  * this service does not receive or validate provider notifications.
@@ -12,7 +20,11 @@ import { canTransitionPaymentStatus } from "./utils/payment-status-transition";
 export class PaymentOutcomeService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async apply(merchantId: string, attemptId: string, next: PaymentStatus) {
+  async apply(
+    merchantId: string,
+    attemptId: string,
+    next: PaymentStatus,
+  ): Promise<PaymentOutcomeResult> {
     return this.prisma.$transaction(async (tx) => {
       const attempt = await tx.paymentAttempt.findFirst({
         where: { id: attemptId, payment: { merchantId } },
@@ -31,7 +43,9 @@ export class PaymentOutcomeService {
           where: { id: attempt.paymentId, merchantId, status: current },
           data: {
             status: next,
-            ...(current !== next && next === PaymentStatus.SUCCEEDED ? { paidAt: new Date() } : {}),
+            ...(current !== next && next === PaymentStatus.SUCCEEDED
+              ? { paidAt: new Date() }
+              : {}),
           },
         });
         if (updated.count !== 1) {
