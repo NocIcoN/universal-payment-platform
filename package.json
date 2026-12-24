@@ -12,7 +12,8 @@
     "typecheck": "turbo run typecheck",
     "db:generate": "pnpm --filter @upp/database db:generate",
     "db:migrate": "pnpm --filter @upp/database db:migrate",
-    "db:studio": "pnpm --filter @upp/database db:studio"
+    "db:studio": "pnpm --filter @upp/database db:studio",
+    "test": "turbo run test"
   },
   "devDependencies": {
     "prettier": "^3.10.3",

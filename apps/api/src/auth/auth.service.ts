@@ -10,6 +10,7 @@ import { LoginRateLimitService } from "./login-rate-limit.service";
 import {
   generateRefreshToken,
   hashRefreshToken,
+  REFRESH_TOKEN_TTL_MS,
 } from "./utils/refresh-token.util";
 
 export interface LoginResponse {
@@ -30,6 +31,26 @@ export interface RefreshResponse {
   refreshToken: string;
   tokenType: "Bearer";
   expiresIn: number;
+}
+
+/**
+ * What the HTTP layer may return to the browser. The refresh token is
+ * delivered only as an HttpOnly cookie and never appears in a response body.
+ */
+export type LoginResponseBody = Omit<LoginResponse, "refreshToken">;
+export type RefreshResponseBody = Omit<RefreshResponse, "refreshToken">;
+
+export interface AuthProfile {
+  id: string;
+  email: string;
+  role: UserRole;
+  merchantId: string | null;
+  merchant: {
+    id: string;
+    name: string;
+    slug: string;
+    status: string;
+  } | null;
 }
 
 @Injectable()
@@ -112,7 +133,7 @@ export class AuthService {
     const refreshToken = generateRefreshToken();
     const familyId = generateRefreshToken();
 
-    const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+    const expiresAt = new Date(Date.now() + REFRESH_TOKEN_TTL_MS);
 
     const accessToken = await this.generateAccessToken({
       id: user.id,
@@ -210,7 +231,7 @@ export class AuthService {
 
     const newRefreshToken = generateRefreshToken();
     const newTokenHash = hashRefreshToken(newRefreshToken);
-    const newExpiresAt = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+    const newExpiresAt = new Date(now.getTime() + REFRESH_TOKEN_TTL_MS);
 
     const accessToken = await this.generateAccessToken({
       id: user.id,
@@ -286,6 +307,15 @@ export class AuthService {
     };
   }
 
+  /**
+   * Revokes every active token in the presented token's family.
+   *
+   * Idempotent for tokens that are definitively dead: an unknown, expired, used,
+   * or already-revoked token resolves successfully because the session it
+   * belonged to can no longer be used. Infrastructure errors (for example a
+   * database outage) are deliberately not caught: the caller must not treat a
+   * failed revocation as a completed logout.
+   */
   async logout(refreshToken: string): Promise<{ success: true }> {
     const tokenHash = hashRefreshToken(refreshToken);
 
@@ -308,5 +338,38 @@ export class AuthService {
       });
     }
     return { success: true };
+  }
+
+  async getProfile(userId: string): Promise<AuthProfile> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        email: true,
+        role: true,
+        merchantId: true,
+        isActive: true,
+        merchant: {
+          select: {
+            id: true,
+            name: true,
+            slug: true,
+            status: true,
+          },
+        },
+      },
+    });
+
+    if (!user || !user.isActive) {
+      throw new UnauthorizedException();
+    }
+
+    return {
+      id: user.id,
+      email: user.email,
+      role: user.role,
+      merchantId: user.merchantId,
+      merchant: user.merchant,
+    };
   }
 }

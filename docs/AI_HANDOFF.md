@@ -7,7 +7,7 @@ Use this file as the shared starting point when continuing work with ChatGPT, Cl
 - Repository: https://github.com/NocIcoN/universal-payment-platform
 - Product: multi-tenant payment orchestration platform.
 - Pilot merchant: Melval Labskin.
-- Initial providers: Midtrans and Xendit, sandbox-first.
+- Pilot provider: Midtrans, sandbox-first. Xendit is deferred until the pilot is evaluated (PRD section 15).
 - Stack: NestJS, Next.js, PostgreSQL, Prisma, Redis, pnpm/Turborepo.
 - Dashboard roles: Super Admin and Merchant.
 
@@ -20,24 +20,23 @@ Use this file as the shared starting point when continuing work with ChatGPT, Cl
 - Store money as integer minor units. Never store card PAN/CVV.
 - No wallet, stored balance, fund custody, or independent settlement in MVP.
 
-## Phase 1A implementation on phase-1/merchant-management
+## Current state (2026-12-18)
 
-- Prisma schema adds User, UserRole, ApiKeyEnvironment, and merchant business profile fields.
-- NestJS PrismaModule/PrismaService added.
-- Merchant API supports create, paginated list/search, detail, profile update, and status update.
-- DTO validation and duplicate-slug/not-found handling included.
-- Merchant routes are protected by temporary SUPER_ADMIN_BOOTSTRAP_TOKEN via x-super-admin-token. This is not final dashboard authentication; never expose the token to browser JavaScript. Replace with session-based authentication and role authorization before dashboard use or production.
-- Prisma migration, generated client, typecheck, build, and runtime checks are pending Codespaces execution.
+- Phase 1A merchant management and Phase 1 authentication (login, JWT access token, rotating refresh token with reuse detection, logout, RBAC, Redis login rate limiter) exist in the API. The temporary `x-super-admin-token` bootstrap guard is gone; merchant routes require a Super Admin JWT.
+- The refresh token now lives only in an `HttpOnly` cookie and the auth routes are CSRF-protected. See `docs/AUTH_SECURITY.md`.
+- The dashboard (`apps/dashboard`) has a design system, session handling, login, Super Admin merchant management, and a Merchant workspace foundation. See `docs/CHANGELOG.md` for the list and `docs/FRONTEND_BACKEND_GAPS.md` for what the API still lacks.
+- There is no payment, transaction, API key, or provider API yet, so the dashboard shows none of those.
 
-## Verify in Codespaces
+## Verify in Codespaces (not yet run by the assistant that wrote this)
 
-1. Check branch phase-1/merchant-management and clean working tree.
-2. Ensure .env exists; set a private random SUPER_ADMIN_BOOTSTRAP_TOKEN of at least 32 characters.
-3. Run pnpm install if dependencies/lockfile need syncing.
-4. Start PostgreSQL/Redis and run pnpm db:generate.
-5. Review migration SQL, then run pnpm db:migrate against the local development database.
-6. Run pnpm typecheck, pnpm build, and pnpm dev.
-7. Test that merchant endpoints reject missing/invalid bootstrap tokens and work with the valid token.
+The authoring sandbox had no Docker, Postgres, Redis, or Prisma query engine. Typecheck, build, unit/integration tests (in-memory fakes), and a dashboard-client-vs-live-API contract test were run there. These were **not run** and need a real environment:
+
+1. `pnpm install`, start PostgreSQL and Redis, `pnpm db:generate`, review and apply migrations (`pnpm db:migrate`).
+2. Ensure `.env` has `JWT_ACCESS_SECRET` (32+ characters) and `DASHBOARD_ORIGIN=http://localhost:3000` (in Codespaces use the forwarded dashboard URL; the API and dashboard must be same-site for `SameSite=Strict`, otherwise see `docs/AUTH_SECURITY.md`).
+3. Provision a Super Admin with `apps/api/src/scripts/provision-super-admin.ts`.
+4. `pnpm typecheck`, `pnpm test`, `pnpm build`, then `pnpm dev`.
+5. In a browser: sign in, reload (session must restore), open the app in two tabs at once, create a merchant, activate and suspend it, sign out, and confirm the refresh cookie is `HttpOnly` in DevTools and absent from JSON responses.
+6. Check keyboard navigation, the mobile layout, and focus visibility on every page. None of this was exercised in a real browser.
 
 ## Collaboration rules
 
@@ -49,7 +48,7 @@ Use this file as the shared starting point when continuing work with ChatGPT, Cl
 
 ## Next steps
 
-- Verify Phase 1A in Codespaces and fix any compiler/runtime issues.
-- Add tests for CRUD, pagination, validation, duplicate slug, and bootstrap guard.
-- Implement real user authentication, sessions, Super Admin role authorization, and audit logging.
-- Integrate merchant administration with the dashboard only after session auth is implemented.
+- Run the verification list above and fix anything found.
+- Close the gaps in `docs/FRONTEND_BACKEND_GAPS.md`, starting with merchant user provisioning (without it a merchant cannot sign in) and then the payment/transaction API.
+- Configure `trust proxy` and add audit logging before any shared deployment.
+- Replace `script-src 'unsafe-inline'` with nonces.

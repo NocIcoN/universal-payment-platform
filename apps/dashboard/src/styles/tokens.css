@@ -1,0 +1,59 @@
+/*
+ * UPP design tokens.
+ *
+ * One accent (petrol blue) is reserved for actions, focus, and the current
+ * location. Status colours exist only to carry status. Surfaces are separated
+ * with hairlines and tone, not shadows.
+ */
+:root {
+  --font-sans: "IBM Plex Sans Variable", "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  --bg: #fafaf8;
+  --surface: #ffffff;
+  --surface-sunken: #f3f3f0;
+  --line: #e4e4de;
+  --line-strong: #cbcbc3;
+
+  --ink: #111111;
+  --ink-2: #474742;
+  --ink-3: #6b6b65;
+
+  --accent: #0b5c75;
+  --accent-hover: #084a5f;
+  --accent-ink: #ffffff;
+  --accent-soft: #e5f0f3;
+
+  --success: #1a6b42;
+  --success-soft: #e7f2ec;
+  --warning: #84560a;
+  --warning-soft: #fbf0db;
+  --danger: #a3261b;
+  --danger-soft: #fbe9e6;
+  --neutral: #474742;
+  --neutral-soft: #eeeeea;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 72px;
+
+  --radius-sm: 3px;
+  --radius: 5px;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.9375rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.5rem;
+  --text-2xl: 2rem;
+
+  --sidebar-width: 15rem;
+  --content-max: 68rem;
+  --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent);
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+}

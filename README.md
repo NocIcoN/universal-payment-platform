@@ -75,6 +75,7 @@ In Codespaces, use the forwarded application URLs from the Ports panel. Do not p
 | `pnpm dev` | Start workspace development apps |
 | `pnpm build` | Build workspace apps |
 | `pnpm typecheck` | Type-check workspace packages that define the script |
+| `pnpm test` | Run API (node:test) and dashboard (Vitest) unit/integration tests |
 | `pnpm db:generate` | Generate Prisma Client |
 | `pnpm db:migrate` | Apply local development migrations |
 | `pnpm db:studio` | Open Prisma Studio |
@@ -101,6 +102,8 @@ In Codespaces, use the forwarded application URLs from the Ports panel. Do not p
 - [Implementation Blueprint](docs/IMPLEMENTATION_BLUEPRINT.md)
 - [Phase 0 Coding Order](docs/PHASE_0_CODING_ORDER.md)
 - [Development Workflow](docs/DEVELOPMENT_WORKFLOW.md)
+- [Authentication and Session Security](docs/AUTH_SECURITY.md)
+- [Frontend ↔ Backend Gaps](docs/FRONTEND_BACKEND_GAPS.md)
 - [Changelog](docs/CHANGELOG.md)
 - [AI Collaborator Handoff](docs/AI_HANDOFF.md)
 

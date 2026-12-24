@@ -6,6 +6,8 @@ import { getJwtAccessSecret } from "../config/jwt.config";
 import { AuthController } from "./auth.controller";
 import { AuthMeController } from "./auth-me.controller";
 import { AuthService } from "./auth.service";
+import { RefreshCookieService } from "./cookies/refresh-cookie.service";
+import { CsrfOriginGuard } from "./guards/csrf-origin.guard";
 import { JwtAuthGuard } from "./guards/jwt-auth.guard";
 import { RolesGuard } from "./guards/roles.guard";
 import { JwtStrategy } from "./strategies/jwt.strategy";
@@ -27,6 +29,8 @@ import { LoginRateLimitService } from "./login-rate-limit.service";
   controllers: [AuthController, AuthMeController],
   providers: [
     AuthService,
+    RefreshCookieService,
+    CsrfOriginGuard,
     LoginRateLimitService,
     JwtStrategy,
     JwtAuthGuard,
