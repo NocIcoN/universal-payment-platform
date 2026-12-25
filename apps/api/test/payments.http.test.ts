@@ -325,6 +325,13 @@ describe("Payment API", () => {
       assert.equal(response.status, 400);
     });
 
+    it("rejects fractional pagination parameters", async () => {
+      for (const query of ["page=1.5", "limit=2.5"]) {
+        const response = await api(`/payments?${query}`, merchantToken);
+        assert.equal(response.status, 400);
+      }
+    });
+
     it("rejects an invalid payment status", async () => {
       const response = await api("/payments?status=INVALID", merchantToken);
 
