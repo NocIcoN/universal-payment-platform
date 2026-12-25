@@ -1,7 +1,11 @@
 import { getApiBaseUrl } from "@/lib/config";
 import { ApiError, errorFromResponse, networkError } from "./errors";
 import { emitSessionExpired } from "./session-events";
-import { clearAccessToken, getAccessToken, setAccessToken } from "./token-store";
+import {
+  clearAccessToken,
+  getAccessToken,
+  setAccessToken,
+} from "./token-store";
 import type { TokenResponse } from "./types";
 
 /** Contract with the API's CSRF guard: every credentialed POST sends this. */
@@ -11,6 +15,8 @@ const REFRESH_LOCK_NAME = "upp-auth-refresh";
 
 export interface RequestOptions {
   method?: "GET" | "POST" | "PATCH";
+  /** Reuse the same key when retrying the same payment creation. */
+  idempotencyKey?: string;
   body?: unknown;
   query?: Record<string, string | number | undefined | null>;
   signal?: AbortSignal;
@@ -46,6 +52,10 @@ async function send(path: string, options: RequestOptions): Promise<Response> {
     headers["Content-Type"] = "application/json";
   }
 
+  if (options.idempotencyKey !== undefined) {
+    headers["Idempotency-Key"] = options.idempotencyKey;
+  }
+
   if (options.withCookies) {
     Object.assign(headers, CSRF_HEADER);
   }
@@ -59,7 +69,8 @@ async function send(path: string, options: RequestOptions): Promise<Response> {
     return await fetch(buildUrl(path, options.query), {
       method: options.method ?? "GET",
       headers,
-      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      body:
+        options.body === undefined ? undefined : JSON.stringify(options.body),
       credentials: options.withCookies ? "include" : "omit",
       cache: "no-store",
       signal: options.signal,
@@ -166,7 +177,10 @@ export async function apiRequest<T>(
       try {
         await refreshSession();
       } catch (refreshError) {
-        if (refreshError instanceof ApiError && refreshError.kind === "unauthorized") {
+        if (
+          refreshError instanceof ApiError &&
+          refreshError.kind === "unauthorized"
+        ) {
           emitSessionExpired();
         }
         throw refreshError;

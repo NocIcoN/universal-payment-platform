@@ -23,7 +23,10 @@ export function PaymentsList() {
   const rawPage = Number(params.get("page"));
   const page = Number.isSafeInteger(rawPage) && rawPage >= 1 ? rawPage : 1;
 
-  const result = useAsyncData((signal) => listPayments({ page, limit: 20, status }, signal), [page, status]);
+  const result = useAsyncData(
+    (signal) => listPayments({ page, limit: 20, status }, signal),
+    [page, status],
+  );
 
   function go(nextPage: number, nextStatus: string | undefined) {
     const query = new URLSearchParams();
@@ -37,21 +40,40 @@ export function PaymentsList() {
       <PageHeader
         title="Transactions"
         description={`Payments recorded for your business. Times are ${timeZoneLabel()}.`}
-        actions={<Button onClick={result.reload} disabled={result.isFetching}>Refresh</Button>}
+        actions={
+          <>
+            <LinkButton href="/merchant/transactions/new" variant="primary">
+              Create Payment
+            </LinkButton>
+            <Button onClick={result.reload} disabled={result.isFetching}>
+              Refresh
+            </Button>
+          </>
+        }
       />
       <div className="toolbar">
         <div className="toolbar__status">
-          <Select aria-label="Filter by status" value={status ?? ""} onChange={(event) => go(1, event.target.value || undefined)}>
+          <Select
+            aria-label="Filter by status"
+            value={status ?? ""}
+            onChange={(event) => go(1, event.target.value || undefined)}
+          >
             <option value="">All statuses</option>
             {PAYMENT_STATUSES.map((value) => (
-              <option key={value} value={value}>{presentPaymentStatus(value).label}</option>
+              <option key={value} value={value}>
+                {presentPaymentStatus(value).label}
+              </option>
             ))}
           </Select>
         </div>
       </div>
 
       {result.status === "error" ? (
-        <ErrorState error={result.error} onRetry={result.reload} title="Could not load transactions" />
+        <ErrorState
+          error={result.error}
+          onRetry={result.reload}
+          title="Could not load transactions"
+        />
       ) : result.status === "loading" ? (
         <Skeleton height="12rem" />
       ) : (
@@ -60,14 +82,32 @@ export function PaymentsList() {
             {result.data.data.length > 0 ? (
               <PaymentTable payments={result.data.data} caption="Payments" />
             ) : result.data.pagination.total > 0 ? (
-              <EmptyState title="No payments on this page" action={<LinkButton href={pathname} size="sm">Back to first page</LinkButton>} />
+              <EmptyState
+                title="No payments on this page"
+                action={
+                  <LinkButton href={pathname} size="sm">
+                    Back to first page
+                  </LinkButton>
+                }
+              />
             ) : (
-              <EmptyState title={status ? "No payments with this status" : "No payments yet"}>
-                {status ? "Choose another status to see more." : "Payments recorded for your business appear here."}
+              <EmptyState
+                title={
+                  status ? "No payments with this status" : "No payments yet"
+                }
+              >
+                {status
+                  ? "Choose another status to see more."
+                  : "Payments recorded for your business appear here."}
               </EmptyState>
             )}
           </div>
-          <Pagination pagination={result.data.pagination} noun="payments" disabled={result.isFetching} onPageChange={(next) => go(next, status)} />
+          <Pagination
+            pagination={result.data.pagination}
+            noun="payments"
+            disabled={result.isFetching}
+            onPageChange={(next) => go(next, status)}
+          />
         </>
       )}
     </>
