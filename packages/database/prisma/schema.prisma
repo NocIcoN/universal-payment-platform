@@ -13,28 +13,242 @@ enum MerchantStatus {
   SUSPENDED
 }
 
-model Merchant {
-  id        String         @id @default(cuid())
-  name      String
-  slug      String         @unique
-  status    MerchantStatus @default(PENDING)
-  createdAt DateTime       @default(now())
-  updatedAt DateTime       @updatedAt
+enum UserRole {
+  SUPER_ADMIN
+  MERCHANT
+}
 
-  apiKeys   ApiKey[]
+enum ApiKeyEnvironment {
+  TEST
+  LIVE
+}
+
+enum PaymentProvider {
+  MIDTRANS
+}
+
+enum ProviderEnvironment {
+  SANDBOX
+  PRODUCTION
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  EXPIRED
+  CANCELLED
+  UNKNOWN
+}
+
+enum PaymentAttemptStatus {
+  CREATED
+  REQUESTED
+  PENDING
+  SUCCEEDED
+  FAILED
+  UNKNOWN
+}
+
+enum WebhookProcessingStatus {
+  RECEIVED
+  VERIFIED
+  PROCESSED
+  REJECTED
+  FAILED
+}
+
+model Merchant {
+  id           String         @id @default(cuid())
+  name         String
+  slug         String         @unique
+  legalName    String?
+  contactEmail String?
+  phone        String?
+  website      String?
+  status       MerchantStatus @default(PENDING)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  users           User[]
+  apiKeys         ApiKey[]
+  invitations     MerchantInvitation[]
+  payments        Payment[]
+  providerConfigs ProviderConfig[]
+  webhookEvents   WebhookEvent[]
+}
+
+model User {
+  id                String    @id @default(cuid())
+  email             String    @unique
+  passwordHash      String
+  role              UserRole  @default(MERCHANT)
+  merchantId        String?
+  isActive          Boolean   @default(true)
+  passwordUpdatedAt DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  merchant           Merchant?            @relation(fields: [merchantId], references: [id], onDelete: Restrict)
+  refreshTokens      RefreshToken[]
+  createdInvitations MerchantInvitation[] @relation("InvitationCreatedBy")
+
+  @@index([merchantId])
+  @@index([role])
+}
+
+model RefreshToken {
+  id           String    @id @default(cuid())
+  userId       String
+  familyId     String
+  tokenHash    String    @unique
+  expiresAt    DateTime
+  usedAt       DateTime?
+  revokedAt    DateTime?
+  replacedById String?   @unique
+  createdAt    DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  replacedBy RefreshToken? @relation("RefreshTokenRotation", fields: [replacedById], references: [id], onDelete: SetNull)
+  replaces   RefreshToken? @relation("RefreshTokenRotation")
+
+  @@index([userId])
+  @@index([familyId])
+  @@index([expiresAt])
+}
+
+model MerchantInvitation {
+  id          String    @id @default(cuid())
+  merchantId  String
+  createdById String
+  email       String
+  tokenHash   String    @unique
+  expiresAt   DateTime
+  acceptedAt  DateTime?
+  revokedAt   DateTime?
+  createdAt   DateTime  @default(now())
+
+  merchant Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+
+  createdBy User @relation("InvitationCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@index([merchantId])
+  @@index([email])
+  @@index([expiresAt])
 }
 
 model ApiKey {
-  id           String   @id @default(cuid())
-  merchantId   String
-  name         String
-  keyHash      String   @unique
-  environment  String
-  lastUsedAt   DateTime?
-  revokedAt    DateTime?
-  createdAt    DateTime @default(now())
+  id          String            @id @default(cuid())
+  merchantId  String
+  name        String
+  keyHash     String            @unique
+  environment ApiKeyEnvironment
+  lastUsedAt  DateTime?
+  revokedAt   DateTime?
+  createdAt   DateTime          @default(now())
 
   merchant Merchant @relation(fields: [merchantId], references: [id], onDelete: Restrict)
 
   @@index([merchantId])
+  @@index([merchantId, environment, revokedAt])
+}
+
+model Payment {
+  id             String        @id @default(cuid())
+  merchantId     String
+  idempotencyKey String        @db.VarChar(255)
+  requestHash    String        @db.VarChar(64)
+  orderReference String        @db.VarChar(100)
+  amount         BigInt
+  currency       String        @db.VarChar(3)
+  status         PaymentStatus @default(PENDING)
+  description    String?       @db.VarChar(500)
+  metadata       Json?
+  expiresAt      DateTime?
+  paidAt         DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  merchant      Merchant         @relation(fields: [merchantId], references: [id], onDelete: Restrict)
+  attempts      PaymentAttempt[]
+  webhookEvents WebhookEvent[]
+
+  @@unique([merchantId, idempotencyKey])
+  @@index([merchantId, createdAt])
+  @@index([merchantId, status, createdAt])
+  @@index([merchantId, orderReference])
+}
+
+model PaymentAttempt {
+  id                    String               @id @default(cuid())
+  paymentId             String
+  attemptNumber         Int
+  provider              PaymentProvider
+  environment           ProviderEnvironment
+  status                PaymentAttemptStatus @default(CREATED)
+  providerOrderId       String?              @db.VarChar(255)
+  providerTransactionId String?              @db.VarChar(255)
+  providerStatus        String?              @db.VarChar(100)
+  providerResponseCode  String?              @db.VarChar(100)
+  failureCode           String?              @db.VarChar(100)
+  requestedAt           DateTime?
+  respondedAt           DateTime?
+  createdAt             DateTime             @default(now())
+  updatedAt             DateTime             @updatedAt
+
+  payment       Payment        @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  webhookEvents WebhookEvent[]
+
+  @@unique([paymentId, attemptNumber])
+  @@unique([provider, environment, providerOrderId])
+  @@index([paymentId, createdAt])
+  @@index([provider, environment, providerTransactionId])
+  @@index([status, createdAt])
+}
+
+model ProviderConfig {
+  id                    String              @id @default(cuid())
+  merchantId            String
+  provider              PaymentProvider
+  environment           ProviderEnvironment
+  credentialsCiphertext String              @db.Text
+  encryptionKeyVersion  Int
+  enabled               Boolean             @default(false)
+  lastVerifiedAt        DateTime?
+  createdAt             DateTime            @default(now())
+  updatedAt             DateTime            @updatedAt
+
+  merchant Merchant @relation(fields: [merchantId], references: [id], onDelete: Restrict)
+
+  @@unique([merchantId, provider, environment])
+  @@index([merchantId, enabled])
+}
+
+model WebhookEvent {
+  id                    String                  @id @default(cuid())
+  merchantId            String?
+  paymentId             String?
+  paymentAttemptId      String?
+  provider              PaymentProvider
+  environment           ProviderEnvironment
+  providerEventId       String?                 @db.VarChar(255)
+  deduplicationKey      String                  @db.VarChar(255)
+  providerTransactionId String?                 @db.VarChar(255)
+  payloadHash           String                  @db.VarChar(64)
+  signatureVerified     Boolean                 @default(false)
+  processingStatus      WebhookProcessingStatus @default(RECEIVED)
+  failureCode           String?                 @db.VarChar(100)
+  receivedAt            DateTime                @default(now())
+  processedAt           DateTime?
+
+  merchant       Merchant?       @relation(fields: [merchantId], references: [id], onDelete: SetNull)
+  payment        Payment?        @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+  paymentAttempt PaymentAttempt? @relation(fields: [paymentAttemptId], references: [id], onDelete: SetNull)
+
+  @@unique([provider, environment, deduplicationKey])
+  @@index([merchantId, receivedAt])
+  @@index([paymentId, receivedAt])
+  @@index([provider, environment, providerTransactionId])
+  @@index([processingStatus, receivedAt])
 }

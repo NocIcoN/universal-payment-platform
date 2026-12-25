@@ -5,87 +5,50 @@ Use this file as the shared starting point when continuing work with ChatGPT, Cl
 ## Project
 
 - Repository: https://github.com/NocIcoN/universal-payment-platform
-- Product: multi-tenant payment orchestration platform with a merchant-facing API and dashboards.
+- Product: multi-tenant payment orchestration platform.
 - Pilot merchant: Melval Labskin.
-- Initial payment providers: Midtrans and Xendit, sandbox-first.
-- Hosting target: VPS + Docker.
-- Repository structure: pnpm monorepo with Turborepo.
-- Dashboard scope: Super Admin and Merchant Dashboard.
+- Pilot provider: Midtrans, sandbox-first. Xendit is deferred until the pilot is evaluated (PRD section 15).
+- Stack: NestJS, Next.js, PostgreSQL, Prisma, Redis, pnpm/Turborepo.
+- Dashboard roles: Super Admin and Merchant.
 
-## Locked architecture decisions
+## Locked architecture
 
-- Start as a modular monolith, not microservices.
-- NestJS + TypeScript API.
-- Next.js dashboard.
-- PostgreSQL + Prisma.
-- Redis; BullMQ is planned for the asynchronous worker phase.
-- Provider adapters must isolate provider-specific behavior from the payment core.
-- Wix is the first pilot integration; WordPress/WooCommerce and general REST API/SDK integrations follow.
-- Do not build wallet, stored balance, fund custody, or independent settlement in the MVP.
-- Never treat a browser redirect as proof of payment. Provider webhooks must be authenticated, persisted, and processed idempotently.
-- Store money as integer minor units, not floating point. Never store card PAN/CVV.
+- Modular monolith, not microservices.
+- Merchant provisioning in Phase 1 is Super Admin only; public self-registration is out of scope.
+- One merchant may have multiple users. Super Admin users are not associated with a merchant.
+- Never trust browser redirects as proof of payment; authenticate and idempotently process provider webhooks.
+- Store money as integer minor units. Never store card PAN/CVV.
+- No wallet, stored balance, fund custody, or independent settlement in MVP.
 
-## Current repository state (reviewed 2026-12-02)
+## Current state (2026-12-18)
 
-Phase 0 scaffold includes:
-- Root pnpm workspace and Turborepo configuration.
-- NestJS API skeleton with global `/api/v1` prefix and health endpoint.
-- Next.js dashboard skeleton.
-- Docker Compose services for PostgreSQL 17 and Redis 7.
-- Prisma schema currently containing `Merchant` and `ApiKey`.
-- `.env.example` for local development placeholders.
-- Phase 0 blueprint and coding order documentation.
+- Phase 1A merchant management and Phase 1 authentication (login, JWT access token, rotating refresh token with reuse detection, logout, RBAC, Redis login rate limiter) exist in the API. The temporary `x-super-admin-token` bootstrap guard is gone; merchant routes require a Super Admin JWT.
+- The refresh token now lives only in an `HttpOnly` cookie and the auth routes are CSRF-protected. See `docs/AUTH_SECURITY.md`.
+- The dashboard (`apps/dashboard`) has a design system, session handling, login, Super Admin merchant management, and a Merchant workspace foundation. See `docs/CHANGELOG.md` for the list and `docs/FRONTEND_BACKEND_GAPS.md` for what the API still lacks.
+- There is no payment, transaction, API key, or provider API yet, so the dashboard shows none of those.
 
-Important gaps to verify or address:
-- No `pnpm-lock.yaml` was present during repository review; run `pnpm install`, test it, and commit the generated lockfile.
-- Root `package.json` currently has no `lint` script; do not document or invoke `pnpm lint` until lint tooling is configured.
-- The repository has not been runtime-tested by this review. Do not claim API, dashboard, database, or migration startup succeeded until tested in Codespaces.
-- The dashboard is a placeholder, not yet authenticated Super Admin or Merchant functionality.
-- Prisma schema is only an initial scaffold; payment-domain tables are not implemented yet.
+## Verify in Codespaces (not yet run by the assistant that wrote this)
 
-## Development startup
+The authoring sandbox had no Docker, Postgres, Redis, or Prisma query engine. Typecheck, build, unit/integration tests (in-memory fakes), and a dashboard-client-vs-live-API contract test were run there. These were **not run** and need a real environment:
 
-Follow `docs/DEVELOPMENT_WORKFLOW.md`. Short version:
-
-```bash
-# only if .env does not exist in this workspace
-cp .env.example .env
-
-# fresh workspace or dependency changes
-pnpm install
-
-# check first; start if stopped
-docker compose ps
-docker compose up -d postgres redis
-
-# after schema/dependency changes, or first setup as appropriate
-pnpm db:generate
-pnpm db:migrate
-
-# each development session
-pnpm dev
-```
-
-Expected endpoints:
-- API: `http://localhost:3001/api/v1/health`
-- Dashboard: `http://localhost:3000`
+1. `pnpm install`, start PostgreSQL and Redis, `pnpm db:generate`, review and apply migrations (`pnpm db:migrate`).
+2. Ensure `.env` has `JWT_ACCESS_SECRET` (32+ characters) and `DASHBOARD_ORIGIN=http://localhost:3000` (in Codespaces use the forwarded dashboard URL; the API and dashboard must be same-site for `SameSite=Strict`, otherwise see `docs/AUTH_SECURITY.md`).
+3. Provision a Super Admin with `apps/api/src/scripts/provision-super-admin.ts`.
+4. `pnpm typecheck`, `pnpm test`, `pnpm build`, then `pnpm dev`.
+5. In a browser: sign in, reload (session must restore), open the app in two tabs at once, create a merchant, activate and suspend it, sign out, and confirm the refresh cookie is `HttpOnly` in DevTools and absent from JSON responses.
+6. Check keyboard navigation, the mobile layout, and focus visibility on every page. None of this was exercised in a real browser.
 
 ## Collaboration rules
 
-1. Inspect the current branch and working tree before editing.
-2. Do not overwrite the user's uncommitted changes.
-3. Make changes in a focused branch and use clear commit messages.
-4. After every code/configuration change, update the relevant documentation and this handoff file if project state or next steps changed.
-5. Update `docs/CHANGELOG.md` for notable changes.
-6. Run relevant checks and record exact results. Clearly distinguish passed, failed, and not run.
-7. Never commit `.env`, credentials, provider secrets, private keys, or production data.
-8. Do not add live Midtrans/Xendit credentials during Phase 0.
-9. Do not deploy or enable real payments without security, legal/regulatory, provider approval, webhook, reconciliation, and operational review.
+- Inspect branch and working tree before editing; never overwrite uncommitted user changes.
+- Use focused commits; update CHANGELOG and this handoff when project state changes.
+- Record exact test results and distinguish passed, failed, and not run.
+- Never commit .env, credentials, bootstrap tokens, private keys, or production data.
+- Do not enable live payments without security, legal/regulatory, provider approval, webhook, reconciliation, and operational review.
 
-## Recommended next work
+## Next steps
 
-1. Open the Codespace and complete the Phase 0 verification checklist in `docs/DEVELOPMENT_WORKFLOW.md`.
-2. Commit the generated `pnpm-lock.yaml` after confirming dependency installation succeeds.
-3. Fix any install, Prisma environment-loading, migration, API startup, or dashboard startup errors found during the actual run.
-4. Add CI, formatting/linting, and baseline tests.
-5. Only then proceed to Phase 1 payment-core domain design and tenant-scoped data models.
+- Run the verification list above and fix anything found.
+- Close the gaps in `docs/FRONTEND_BACKEND_GAPS.md`, starting with merchant user provisioning (without it a merchant cannot sign in) and then the payment/transaction API.
+- Configure `trust proxy` and add audit logging before any shared deployment.
+- Replace `script-src 'unsafe-inline'` with nonces.
