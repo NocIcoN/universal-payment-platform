@@ -47,3 +47,29 @@ export interface TokenResponse {
   tokenType: "Bearer";
   expiresIn: number;
 }
+
+export const PAYMENT_STATUSES = ["PENDING", "SUCCEEDED", "FAILED", "EXPIRED", "CANCELLED", "UNKNOWN"] as const;
+export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
+
+/** Only the fields the dashboard displays. The API also returns internal ones. */
+export interface Payment {
+  id: string;
+  orderReference: string;
+  /** Integer minor units as a string; never convert to Number. */
+  amount: string;
+  currency: string;
+  status: string;
+  description: string | null;
+  expiresAt: string | null;
+  paidAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdminSummary {
+  merchants: { total: number; pending: number; active: number; suspended: number };
+}
+
+export interface MerchantSummary {
+  payments: { total: number; byStatus: Record<PaymentStatus, number> };
+}

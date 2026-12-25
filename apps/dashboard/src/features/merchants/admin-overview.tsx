@@ -6,30 +6,15 @@ import { LinkButton } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusPill } from "@/components/ui/status-pill";
+import { getAdminSummary } from "@/lib/api/payments";
 import { listMerchants } from "@/lib/api/merchants";
 import { displayValue, formatDate } from "@/lib/format";
 import { useAsyncData } from "@/lib/hooks/use-async-data";
 
-/**
- * Every number here is a count the API returns. Totals are read from each
- * response's pagination metadata, not computed from rows.
- */
+/** Counts come from the admin summary endpoint, never from rows. */
 async function loadOverview(signal: AbortSignal) {
-  const [all, active, pending, suspended, recent] = await Promise.all([
-    listMerchants({ limit: 1 }, signal),
-    listMerchants({ status: "ACTIVE", limit: 1 }, signal),
-    listMerchants({ status: "PENDING", limit: 1 }, signal),
-    listMerchants({ status: "SUSPENDED", limit: 1 }, signal),
-    listMerchants({ limit: 5 }, signal),
-  ]);
-
-  return {
-    total: all.pagination.total,
-    active: active.pagination.total,
-    pending: pending.pagination.total,
-    suspended: suspended.pagination.total,
-    recent: recent.data,
-  };
+  const [summary, recent] = await Promise.all([getAdminSummary(signal), listMerchants({ limit: 5 }, signal)]);
+  return { ...summary.merchants, recent: recent.data };
 }
 
 export function AdminOverview() {

@@ -5,8 +5,8 @@ What the dashboard needs and the API does not provide yet. The dashboard shows e
 | # | Gap | Effect in the dashboard | Needed from the backend |
 | --- | --- | --- | --- |
 | 1 | No way to create or invite merchant users | A merchant can be created and activated but nobody can sign in to it. The merchant detail page says so. | Endpoint (Super Admin) to create/invite a merchant user, using the existing `MerchantInvitation` model: create invitation, accept with password set, revoke, list users per merchant. |
-| 2 | No payment or transaction API | Merchant "Transactions" and both "Payment activity" sections show an unavailable state. | `GET /payments` (merchant-scoped, paginated, filterable) and `GET /payments/:id`; amounts as integer minor units with currency; statuses as an explicit enum including unknown/pending. |
-| 3 | No dashboard summary endpoints | Admin overview shows only merchant counts derived from `/merchants` totals. | `GET /dashboard/admin/summary`, `GET /dashboard/merchant/summary`. |
+| 2 | Payment list/detail exist; no provider integration | Dashboard shows records; no checkout. Responses also expose `idempotencyKey` and `requestHash` (not displayed). | Midtrans contract; drop internal fields from responses. |
+| 3 | Summary endpoints exist, not verified at runtime | Both overviews use them. | HTTP role and merchant-isolation tests. |
 | 4 | No API key endpoints (model exists) | No API key screen. | Create (secret returned once), list (prefix/metadata only), revoke; merchant-scoped by principal. |
 | 5 | No provider configuration / Midtrans status endpoint | No Midtrans screen. | Non-secret metadata only (environment, configured yes/no, last verified); secrets write-only. |
 | 6 | `contactEmail` cannot be cleared | The edit form blocks removing an existing contact email. | Accept `null` (or empty string) for `contactEmail` in `UpdateMerchantDto`, and make optional fields nullable. |

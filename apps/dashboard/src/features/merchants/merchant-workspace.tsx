@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { Alert, UnavailableNotice } from "@/components/ui/feedback";
+import { Alert } from "@/components/ui/feedback";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatusPill } from "@/components/ui/status-pill";
+import { PaymentActivity } from "@/features/payments/payment-activity";
 import { useSession } from "@/lib/session/session-provider";
 
 function useMerchantProfile() {
@@ -42,32 +43,7 @@ export function MerchantOverview() {
         </dl>
       </section>
 
-      <section className="section" aria-labelledby="activity-heading">
-        <div className="section__head">
-          <h2 id="activity-heading" className="section__title">
-            Payment activity
-          </h2>
-        </div>
-        <UnavailableNotice title="Payment activity is not available yet">
-          Payment counts, volume, and recent transactions appear here once payment processing is enabled for your
-          account. Nothing is estimated or sampled in the meantime.
-        </UnavailableNotice>
-      </section>
-    </>
-  );
-}
-
-export function MerchantTransactions() {
-  const user = useMerchantProfile();
-  if (!user?.merchant) return null;
-
-  return (
-    <>
-      <PageHeader title="Transactions" description="Payments made to your business, with their current status." />
-      <UnavailableNotice title="Transactions are not available yet">
-        Payment processing is not enabled for this account, so there are no transactions to list. When it is, each
-        payment will show its amount, status, and provider reference as reported by the platform.
-      </UnavailableNotice>
+      <PaymentActivity />
     </>
   );
 }

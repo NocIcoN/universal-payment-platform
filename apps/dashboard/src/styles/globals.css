@@ -300,3 +300,13 @@ img, svg { display: block; max-width: 100%; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
 }
+
+.stats--wrap .stat { color: inherit; text-decoration: none; border-left: 0; padding-left: var(--space-3); }
+.stats--wrap .stat:hover .stat__label { text-decoration: underline; }
+@media (max-width: 40rem) {
+  .table--stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .table--stack, .table--stack tbody, .table--stack tr, .table--stack td { display: block; }
+  .table--stack tr { border-bottom: 1px solid var(--line); padding: var(--space-3) 0; }
+  .table.table--stack td { display: flex; justify-content: space-between; gap: var(--space-3); border: 0; padding: 4px var(--space-4); }
+  .table--stack td[data-label]::before { content: attr(data-label); color: var(--ink-3); }
+}
