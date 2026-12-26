@@ -28,8 +28,13 @@ function setup(enabled: boolean | null) {
     },
   } as unknown as PrismaService;
 
+  const crypto = {
+    encrypt: (value: string) => `encrypted:${value}`,
+    decrypt: (value: string) => value.replace("encrypted:", ""),
+  };
+
   return {
-    service: new ProviderConfigService(prisma),
+    service: new ProviderConfigService(prisma, crypto as never),
     calls,
   };
 }

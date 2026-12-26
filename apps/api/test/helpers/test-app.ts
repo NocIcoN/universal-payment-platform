@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { ConfigModule } from "@nestjs/config";
 import type { NestExpressApplication } from "@nestjs/platform-express";
-import { Test } from "@nestjs/testing";
+import { Test, type TestingModuleBuilder } from "@nestjs/testing";
 import { UserRole } from "@upp/database";
 import * as argon2 from "argon2";
 import { AuthModule } from "../../src/auth/auth.module";
@@ -55,6 +55,7 @@ export async function createTestApp(
   env: Record<string, string | undefined> = {},
   options: {
     port?: number;
+    configureModule?: (builder: TestingModuleBuilder) => void;
     passwords?: { admin?: string; merchant?: string };
   } = {},
 ): Promise<TestContext> {
@@ -78,7 +79,7 @@ export async function createTestApp(
   const prisma = new FakePrisma();
   const redis = new FakeRedisService();
 
-  const moduleRef = await Test.createTestingModule({
+  const builder = Test.createTestingModule({
     imports: [
       ConfigModule.forRoot({ isGlobal: true, ignoreEnvFile: true }),
       PrismaModule,
@@ -91,8 +92,10 @@ export async function createTestApp(
     .overrideProvider(PrismaService)
     .useValue(prisma)
     .overrideProvider(RedisService)
-    .useValue(redis)
-    .compile();
+    .useValue(redis);
+
+  options.configureModule?.(builder);
+  const moduleRef = await builder.compile();
 
   const app = moduleRef.createNestApplication<NestExpressApplication>();
   configureApp(app);

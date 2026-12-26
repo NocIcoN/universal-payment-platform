@@ -8,6 +8,7 @@ import { getPayment } from "@/lib/api/payments";
 import { formatDateTime, displayValue, timeZoneLabel } from "@/lib/format";
 import { useAsyncData } from "@/lib/hooks/use-async-data";
 import { formatAmount } from "@/lib/payments";
+import { MidtransCheckout } from "./midtrans-checkout";
 import { PaymentStatusPill } from "./payment-parts";
 
 export function PaymentDetail({ paymentId }: { paymentId: string }) {
@@ -38,6 +39,12 @@ export function PaymentDetail({ paymentId }: { paymentId: string }) {
           Do not treat it as paid. Refresh later or confirm with a platform administrator.
         </Alert>
       ) : null}
+      <MidtransCheckout
+        key={payment.id}
+        paymentId={payment.id}
+        status={payment.status}
+        onRefresh={result.reload}
+      />
       <dl className="defs" style={{ maxWidth: "44rem" }}>
         <dt>Payment ID</dt><dd className="mono">{payment.id}</dd>
         <dt>Order reference</dt><dd className="mono">{payment.orderReference}</dd>

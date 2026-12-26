@@ -1,4 +1,3 @@
-
 import {
   ConflictException,
   Injectable,
@@ -114,10 +113,7 @@ export class PaymentService {
     };
   }
 
-  async findOne(
-    merchantId: string,
-    paymentId: string,
-  ): Promise<Payment> {
+  async findOne(merchantId: string, paymentId: string): Promise<Payment> {
     const payment = await this.prisma.payment.findFirst({
       where: {
         id: paymentId,

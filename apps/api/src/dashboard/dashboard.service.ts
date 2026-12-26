@@ -35,9 +35,7 @@ export class DashboardService {
     return { merchants: { total, pending, active, suspended } };
   }
 
-  async merchantSummary(
-    merchantId: string,
-  ): Promise<MerchantDashboardSummary> {
+  async merchantSummary(merchantId: string): Promise<MerchantDashboardSummary> {
     const statuses = Object.values(PaymentStatus);
 
     const [total, counts] = await Promise.all([

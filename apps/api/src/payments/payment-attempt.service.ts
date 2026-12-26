@@ -93,6 +93,34 @@ export class PaymentAttemptService {
     }
   }
 
+  async completeMidtransSandboxRequest(
+    merchantId: string,
+    attemptId: string,
+    token: string,
+    redirectUrl: string,
+  ): Promise<void> {
+    const result = await this.prisma.paymentAttempt.updateMany({
+      where: {
+        id: attemptId,
+        provider: PaymentProvider.MIDTRANS,
+        environment: ProviderEnvironment.SANDBOX,
+        status: PaymentAttemptStatus.REQUESTED,
+        payment: { merchantId, status: PaymentStatus.PENDING },
+      },
+      data: {
+        status: PaymentAttemptStatus.PENDING,
+        snapToken: token,
+        snapRedirectUrl: redirectUrl,
+        respondedAt: new Date(),
+        failureCode: null,
+      },
+    });
+
+    if (result.count !== 1) {
+      throw new ConflictException("Payment attempt result cannot be persisted");
+    }
+  }
+
   async finishMidtransSandboxRequest(
     merchantId: string,
     attemptId: string,

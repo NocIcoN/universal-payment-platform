@@ -43,3 +43,23 @@ export function createPayment(
     signal,
   });
 }
+
+export function prepareMidtransCheckout(
+  paymentId: string,
+  signal?: AbortSignal,
+): Promise<import("./types").MidtransCheckoutResponse> {
+  return apiRequest<import("./types").MidtransCheckoutResponse>(
+    `/payments/${encodeURIComponent(paymentId)}/checkout`,
+    { method: "POST", signal },
+  );
+}
+
+export function reconcileMidtransPayment(
+  paymentId: string,
+  signal?: AbortSignal,
+): Promise<import("./types").MidtransReconciliationResponse> {
+  return apiRequest<import("./types").MidtransReconciliationResponse>(
+    `/payments/${encodeURIComponent(paymentId)}/reconcile`,
+    { method: "POST", signal },
+  );
+}

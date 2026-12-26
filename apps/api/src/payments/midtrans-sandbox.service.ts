@@ -1,4 +1,9 @@
-import { Injectable, ServiceUnavailableException } from "@nestjs/common";
+import {
+  ConflictException,
+  Injectable,
+  ServiceUnavailableException,
+} from "@nestjs/common";
+import { PaymentAttemptStatus } from "@upp/database";
 import { MidtransSnapPreparationService } from "./midtrans-snap-preparation.service";
 import { PaymentAttemptService } from "./payment-attempt.service";
 import {
@@ -25,10 +30,29 @@ export class MidtransSandboxService {
       );
     }
 
-    const { attemptId, payload } = await this.preparation.prepare(
-      merchantId,
-      paymentId,
-    );
+    const prepared = await this.preparation.prepare(merchantId, paymentId);
+    const { attemptId, payload } = prepared;
+
+    if (prepared.status === PaymentAttemptStatus.PENDING) {
+      if (!prepared.snapToken || !prepared.snapRedirectUrl) {
+        throw new ConflictException(
+          "Existing pending attempt has no persisted Snap result",
+        );
+      }
+
+      return {
+        paymentId,
+        attemptId,
+        token: prepared.snapToken,
+        redirectUrl: prepared.snapRedirectUrl,
+      };
+    }
+
+    if (prepared.status !== PaymentAttemptStatus.CREATED) {
+      throw new ConflictException(
+        "Payment attempt must be reconciled before another request",
+      );
+    }
 
     await this.attempts.claimMidtransSandbox(merchantId, attemptId);
 
@@ -52,10 +76,11 @@ export class MidtransSandboxService {
       );
     }
 
-    await this.attempts.finishMidtransSandboxRequest(
+    await this.attempts.completeMidtransSandboxRequest(
       merchantId,
       attemptId,
-      "PENDING",
+      result.token,
+      result.redirectUrl,
     );
 
     return {

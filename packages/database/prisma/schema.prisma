@@ -192,6 +192,8 @@ model PaymentAttempt {
   providerStatus        String?              @db.VarChar(100)
   providerResponseCode  String?              @db.VarChar(100)
   failureCode           String?              @db.VarChar(100)
+  snapToken             String?              @db.Text
+  snapRedirectUrl       String?              @db.Text
   requestedAt           DateTime?
   respondedAt           DateTime?
   createdAt             DateTime             @default(now())

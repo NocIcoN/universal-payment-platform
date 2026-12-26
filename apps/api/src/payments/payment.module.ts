@@ -10,6 +10,7 @@ import { PaymentAttemptService } from "./payment-attempt.service";
 import { PaymentService } from "./payment.service";
 import { MidtransSnapClient } from "./providers/midtrans/midtrans-snap.client";
 import { ProviderConfigService } from "./provider-config.service";
+import { ProviderCredentialsCryptoService } from "./provider-credentials-crypto.service";
 
 @Module({
   imports: [AuthModule],
@@ -21,11 +22,12 @@ import { ProviderConfigService } from "./provider-config.service";
     MidtransSnapPreparationService,
     MidtransSandboxService,
     MidtransReconciliationService,
+    ProviderCredentialsCryptoService,
+    ProviderConfigService,
     {
       provide: MidtransStatusClient,
       useFactory: () => new MidtransStatusClient(),
     },
-    ProviderConfigService,
     {
       provide: MidtransSnapClient,
       useFactory: () => new MidtransSnapClient(),

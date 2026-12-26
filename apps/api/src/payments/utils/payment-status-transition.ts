@@ -12,10 +12,12 @@ export function canTransitionPaymentStatus(
   if (next === PaymentStatus.UNKNOWN) return false;
   if (current === next) return true;
   if (current === PaymentStatus.PENDING || current === PaymentStatus.UNKNOWN) {
-    return next === PaymentStatus.SUCCEEDED ||
+    return (
+      next === PaymentStatus.SUCCEEDED ||
       next === PaymentStatus.FAILED ||
       next === PaymentStatus.EXPIRED ||
-      next === PaymentStatus.CANCELLED;
+      next === PaymentStatus.CANCELLED
+    );
   }
   // A completed payment must not regress on delayed notifications.
   return false;

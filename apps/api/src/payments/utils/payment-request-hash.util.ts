@@ -1,4 +1,3 @@
-
 import { createHash } from "node:crypto";
 
 type PaymentHashInput = {
@@ -27,9 +26,7 @@ function canonicalize(value: unknown): unknown {
   return value;
 }
 
-export function createPaymentRequestHash(
-  input: PaymentHashInput,
-): string {
+export function createPaymentRequestHash(input: PaymentHashInput): string {
   const canonicalPayload = {
     orderReference: input.orderReference,
     amount: input.amount,

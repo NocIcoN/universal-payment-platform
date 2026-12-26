@@ -97,3 +97,18 @@ export interface CreatePaymentInput {
 export interface CreatePaymentResponse extends Payment {
   replayed: boolean;
 }
+
+export interface MidtransCheckoutResponse {
+  paymentId: string;
+  attemptId: string;
+  token: string;
+  redirectUrl: string;
+}
+
+export interface MidtransReconciliationResponse {
+  paymentId: string;
+  attemptId: string;
+  found: boolean;
+  applied: boolean;
+  status: PaymentStatus;
+}
